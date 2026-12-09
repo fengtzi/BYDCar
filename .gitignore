@@ -1,0 +1,21 @@
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcworkspace/xcuserdata/
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# XcodeGen 生成物（由 project.yml 重建）
+BYDCar.xcodeproj/
+
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
