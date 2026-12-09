@@ -45,7 +45,6 @@ jobs:
       # 单元测试：先拿到 IPA 与日志，测试门槛待修复后恢复
       - name: Run unit tests
         id: unit_tests
-        continue-on-error: true
         run: |
           set -o pipefail
           DEST='platform=iOS Simulator,name=iPhone 16,OS=latest'
