@@ -116,9 +116,9 @@ final class ProximityEngineTests: XCTestCase {
 
     /// 十六进制载荷解析。
     func testHexPayloadParsing() {
-        XCTAssertEqual(CommandDispatcher.hexToBytes("A1"), [0xA1])
-        XCTAssertEqual(CommandDispatcher.hexToBytes("a1 b2"), [0xA1, 0xB2])
-        XCTAssertTrue(CommandDispatcher.hexToBytes("A").isEmpty, "奇数长度应解析失败")
-        XCTAssertTrue(CommandDispatcher.hexToBytes("ZZ").isEmpty, "非法字符应解析失败")
+        XCTAssertEqual(HexCodec.bytes(from: "A1"), [0xA1])
+        XCTAssertEqual(HexCodec.bytes(from: "a1 b2"), [0xA1, 0xB2])
+        XCTAssertTrue(HexCodec.bytes(from: "A").isEmpty, "奇数长度应解析失败")
+        XCTAssertTrue(HexCodec.bytes(from: "ZZ").isEmpty, "非法字符应解析失败")
     }
 }

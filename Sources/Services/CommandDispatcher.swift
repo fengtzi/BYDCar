@@ -120,7 +120,16 @@ final class CommandDispatcher: ObservableObject {
 
     // MARK: - 工具
 
+    /// 十六进制字符串 -> 字节数组。纯函数，非隔离，供测试直接调用。
     static func hexToBytes(_ hex: String) -> [UInt8] {
+        HexCodec.bytes(from: hex)
+    }
+}
+
+/// 十六进制编解码工具（不依赖任何 actor 隔离）。
+enum HexCodec {
+    /// "A1 b2" -> [0xA1, 0xB2]；奇数长度或非法字符返回空数组。
+    static func bytes(from hex: String) -> [UInt8] {
         let cleaned = hex.replacingOccurrences(of: " ", with: "")
             .replacingOccurrences(of: ",", with: "")
             .replacingOccurrences(of: "0x", with: "", options: .caseInsensitive)
