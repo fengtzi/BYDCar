@@ -1,4 +1,5 @@
 import SwiftUI
+import Foundation
 
 /// 车控页：空调、门窗、灯光等。
 struct ControlView: View {

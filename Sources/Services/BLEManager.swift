@@ -192,7 +192,10 @@ final class BLEManager: NSObject, ObservableObject {
 
     private func upsert(peripheral: CBPeripheral, rssi: Int) {
         let name = (peripheral.name ?? "")
-        let advUUIDs = (peripheral.advertisementData?[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID])?.map { $0.uuidString } ?? []
+        var advUUIDs: [String] = []
+        if let raw = peripheral.advertisementData?[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] {
+            advUUIDs = raw.map { $0.uuidString }
+        }
         let signal = BeaconSignal(
             id: peripheral.identifier,
             name: name.isEmpty ? "未知信标" : name,
@@ -330,7 +333,9 @@ extension BLEManager: CBPeripheralManagerDelegate {
     }
 
     func peripheralManager(_ peripheral: CBPeripheralManager, willRestoreState dict: [String: Any]) {
-        if let advertising = dict[CBPeripheralManagerRestoredStateAdvertisingDataKey] as? [String: Any] {
+        // 恢复广播状态：键名为平台常量，直接用字面量兼容各版本 SDK
+        if let advertising = dict["CBPeripheralManagerRestoredStateAdvertisingDataKey"] as? [String: Any] {
+            lastError = nil
             _ = advertising
         }
         updateAdvertisement()

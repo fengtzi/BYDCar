@@ -51,7 +51,7 @@ enum SettingsStore {
     static func load() -> AppSettings {
         guard let data = UserDefaults.standard.data(forKey: key),
               var settings = try? JSONDecoder().decode(AppSettings.self, from: data) else {
-            return .default
+            return .standard
         }
         // Token 单独存 Keychain，不随普通配置落盘。
         settings.gatewayToken = KeychainStore.get("gatewayToken")

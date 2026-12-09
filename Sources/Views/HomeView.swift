@@ -228,11 +228,12 @@ struct HomeView: View {
     }
 
     private func rssiWidth(container: CGFloat) -> CGFloat {
-        let rssi = app.strongestRSSI
-        let min = -95.0
-        let max = -45.0
-        let ratio = (Double(rssi) - min) / (max - min)
-        return container * CGFloat(max(0.02, min(1, ratio)))
+        let rssi = Double(app.strongestRSSI)
+        let lowerBound = -95.0
+        let upperBound = -45.0
+        let ratio = (rssi - lowerBound) / (upperBound - lowerBound)
+        let clamped = Swift.min(Swift.max(ratio, 0.02), 1.0)
+        return container * CGFloat(clamped)
     }
 
     // 快捷功能

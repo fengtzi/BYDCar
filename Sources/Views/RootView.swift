@@ -28,10 +28,10 @@ struct RootView: View {
                 TabBar(selection: $tab)
             }
 
-            if let toast = app.toast {
+            if !app.toast.isEmpty {
                 VStack {
                     Spacer()
-                    Text(toast)
+                    Text(app.toast)
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(Theme.textPrimary)
                         .padding(.horizontal, 16)
