@@ -193,7 +193,8 @@ final class BLEManager: NSObject, ObservableObject {
     private func upsert(peripheral: CBPeripheral, rssi: Int) {
         let name = (peripheral.name ?? "")
         var advUUIDs: [String] = []
-        if let raw = peripheral.advertisementData?[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] {
+        if let advData: [String: Any] = peripheral.advertisementData,
+           let raw = advData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] {
             advUUIDs = raw.map { $0.uuidString }
         }
         let signal = BeaconSignal(
