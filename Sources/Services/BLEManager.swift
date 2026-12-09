@@ -190,11 +190,10 @@ final class BLEManager: NSObject, ObservableObject {
         return advName.lowercased().contains(filter) || devName.lowercased().contains(filter)
     }
 
-    private func upsert(peripheral: CBPeripheral, rssi: Int) {
+    private func upsert(peripheral: CBPeripheral, advertisementData: [String: Any], rssi: Int) {
         let name = (peripheral.name ?? "")
         var advUUIDs: [String] = []
-        if let advData: [String: Any] = peripheral.advertisementData,
-           let raw = advData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] {
+        if let raw = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] {
             advUUIDs = raw.map { $0.uuidString }
         }
         let signal = BeaconSignal(
@@ -239,7 +238,7 @@ extension BLEManager: CBCentralManagerDelegate {
         rssi RSSI: NSNumber
     ) {
         guard matchesFilter(peripheral, advertisementData: advertisementData) else { return }
-        upsert(peripheral: peripheral, rssi: RSSI.intValue)
+        upsert(peripheral: peripheral, advertisementData: advertisementData, rssi: RSSI.intValue)
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
