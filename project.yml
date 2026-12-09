@@ -1,0 +1,74 @@
+name: BYDCar
+
+options:
+  bundleIdPrefix: com.personal.bydclone
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+  generateEmptyDirectories: false
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: ""
+    CODE_SIGNING_REQUIRED: "NO"
+    CODE_SIGNING_ALLOWED: "NO"
+    ENABLE_USER_SCRIPT_SANDBOXING: "YES"
+    SWIFT_STRICT_CONCURRENCY: minimal
+
+targets:
+  BYDCar:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+        excludes:
+          - "Resources/Info.plist"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.personal.bydclone.carapp
+        PRODUCT_NAME: BYDCar
+        INFOPLIST_FILE: Sources/Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: "NO"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1,2"
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        ENABLE_PREVIEWS: "YES"
+      configs:
+        Debug:
+          # @testable import 需要宿主 App 以可测试模式编译
+          ENABLE_TESTABILITY: "YES"
+
+  BYDCarTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: BYDCar
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.personal.bydclone.carapp.tests
+        GENERATE_INFOPLIST_FILE: "YES"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/BYDCar.app/BYDCar"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+schemes:
+  BYDCar:
+    build:
+      targets:
+        BYDCar: all
+        BYDCarTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - BYDCarTests
+    archive:
+      config: Release
