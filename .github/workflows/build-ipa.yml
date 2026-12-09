@@ -1,0 +1,127 @@
+name: Build IPA
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build unsigned IPA
+    runs-on: macos-14
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          # 优先使用已安装的最新稳定版 Xcode
+          sudo xcode-select -s /Applications/Xcode_15.4.app 2>/dev/null || \
+          sudo xcode-select -s /Applications/Xcode.app
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: |
+          brew install xcodegen
+
+      - name: Generate Xcode project
+        run: |
+          xcodegen generate --spec project.yml
+          ls -la
+
+      - name: Run unit tests
+        run: |
+          # 动态挑选 runner 上可用的模拟器，避免固定机型导致 destination 无效
+          DEST='platform=iOS Simulator,name=iPhone 15,OS=latest'
+          if ! xcrun simctl list devices available | grep -q 'iPhone 15 ('; then
+            DEST='platform=iOS Simulator,name=iPhone 14,OS=latest'
+          fi
+          echo "Using destination: $DEST"
+          set -o pipefail
+          xcodebuild test \
+            -project BYDCar.xcodeproj \
+            -scheme BYDCar \
+            -destination "$DEST" \
+            -quiet \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build app (device, no signing)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project BYDCar.xcodeproj \
+            -scheme BYDCar \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package IPA
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/BYDCar.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "::error::App bundle not found at $APP_PATH"
+            ls -R build/Build/Products || true
+            exit 1
+          fi
+          rm -rf Payload
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          # 移除残留签名信息，交给全能签重签
+          rm -rf Payload/BYDCar.app/_CodeSignature Payload/BYDCar.app/embedded.mobileprovision
+          zip -qry BYDCar-unsigned.ipa Payload
+          unzip -l BYDCar-unsigned.ipa | head -40
+          echo "IPA size: $(du -h BYDCar-unsigned.ipa | cut -f1)"
+
+      - name: Verify IPA structure
+        run: |
+          unzip -q BYDCar-unsigned.ipa -d verify_tmp
+          test -f verify_tmp/Payload/BYDCar.app/BYDCar && echo "OK: executable present"
+          test -f verify_tmp/Payload/BYDCar.app/Info.plist && echo "OK: Info.plist present"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" verify_tmp/Payload/BYDCar.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" verify_tmp/Payload/BYDCar.app/Info.plist
+          rm -rf verify_tmp
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BYDCar-unsigned-ipa
+          path: BYDCar-unsigned.ipa
+          retention-days: 30
+
+      # 把 IPA 回传到独立分支，便于用 SSH 直接拉取（无需 GitHub 网页）
+      - name: Publish IPA to ipa-output branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          rm -rf ipa_publish
+          mkdir ipa_publish
+          cd ipa_publish
+          git init -q .
+          git checkout -q -b ipa-output
+          cp "$GITHUB_WORKSPACE/BYDCar-unsigned.ipa" .
+          # 附带一份校验信息，方便本地核对
+          cd "$GITHUB_WORKSPACE"
+          unzip -q BYDCar-unsigned.ipa -d _verify
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" _verify/Payload/BYDCar.app/Info.plist > ipa_publish/bundle-id.txt
+          /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" _verify/Payload/BYDCar.app/Info.plist > ipa_publish/background-modes.txt
+          rm -rf _verify
+          cd ipa_publish
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add BYDCar-unsigned.ipa bundle-id.txt background-modes.txt
+          git commit -q -m "ci: unsigned IPA build $(date -u +%Y%m%d-%H%M%S)"
+          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ipa-output
+          echo "Published to branch ipa-output"
