@@ -1,0 +1,4 @@
+Array {
+    bluetooth-central
+    bluetooth-peripheral
+}
